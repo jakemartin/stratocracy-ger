@@ -338,4 +338,36 @@ ger/refiner.py       REFINER (targeted repairs)
 ger/pipeline.py      orchestration + circuit breaker + CLI
 ger/selftest.py      36 controls
 out/                 per-seed trace (.md) and certified layout (.layout.json)
+layoutger.config.json  not used by this package — see §8
 ```
+
+## 8. This pipeline was extracted into a plugin
+
+The reusable half of this repo now ships as **`layout-ger-kit`** in the
+[`ue-agent-kit`](https://github.com/jakemartin/ue-agent-kit) marketplace. The
+loop, the six rules, the two layers and the circuit breaker are the same; what
+changed is that every value this package holds as a Python literal — the grid
+size, the land weights, the objective counts, the start bands, the glyph
+overrides, the pass budget and the pinned terrain values — moved into a
+project-side config. Without one the kit **refuses at exit 2** rather than
+inventing a world.
+
+`layoutger.config.json` is that config for this project. It reproduces this
+package's constants exactly, including the RNG draw order for start placement,
+which is why the kit's batch tables and all 58 written artifacts come out
+byte-identical to this package's own output.
+
+**Nothing in `ger/` changed, and this file is inert to it.** Both run side by
+side:
+
+```bash
+python -m ger.pipeline --batch 30            # this package, unchanged
+python -m layoutger.pipeline . --batch 30    # the kit, reading the config above
+```
+
+The kit's package is called `layoutger` for a specific reason. It was `ger`
+for a day, and Python puts the working directory ahead of `PYTHONPATH` for
+`-m` — so running the kit from inside *this* directory silently loaded *this*
+package instead. Two of its three commands failed on unknown arguments, but
+`--selftest` printed a green pass, because the extraction had made the two
+programs byte-identical on exactly that output.
